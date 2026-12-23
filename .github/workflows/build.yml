@@ -1,0 +1,130 @@
+name: Build app
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number, higher each time (1.0.0, 1.0.1 ...)"
+        required: true
+        default: "1.0.0"
+      notes:
+        description: "What changed (short)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      V: ${{ inputs.version }}
+      NOTES: ${{ inputs.notes }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check version
+        run: echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+      - name: Prepare web files
+        run: |
+          mkdir www
+          cp index.html capacitor-bridge.js app-config.js www/
+          sed -i "s/version: \"[^\"]*\"/version: \"$V\"/" www/app-config.js
+          sed -i "s#updateUrl: \"[^\"]*\"#updateUrl: \"https://github.com/$REPO/releases/latest/download/version.json\"#" www/app-config.js
+          cat www/app-config.js
+      - name: Install and add Android
+        run: |
+          npm install
+          npx cap add android
+      - name: Set APK version
+        run: |
+          IFS=. read -r A B C <<< "$V"
+          CODE=$((10#$A*10000 + 10#$B*100 + 10#$C))
+          sed -i -E "s/versionCode [0-9]+/versionCode $CODE/; s/versionName \"[^\"]*\"/versionName \"$V\"/" android/app/build.gradle
+          grep -q "versionCode $CODE" android/app/build.gradle
+          grep -q "versionName \"$V\"" android/app/build.gradle
+      - name: Icon
+        run: |
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          im = Image.open('icon.png').convert('RGBA')
+          res = 'android/app/src/main/res'
+          for d, (l, f) in {'mdpi':(48,108),'hdpi':(72,162),'xhdpi':(96,216),'xxhdpi':(144,324),'xxxhdpi':(192,432)}.items():
+              p = f'{res}/mipmap-{d}'; os.makedirs(p, exist_ok=True)
+              ic = im.resize((l, l), Image.LANCZOS)
+              ic.save(f'{p}/ic_launcher.png'); ic.save(f'{p}/ic_launcher_round.png')
+              c = Image.new('RGBA', (f, f), (0,0,0,0)); s = int(f*0.72)
+              c.alpha_composite(im.resize((s, s), Image.LANCZOS), ((f-s)//2, (f-s)//2))
+              c.save(f'{p}/ic_launcher_foreground.png')
+          open(f'{res}/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#0F2347</color></resources>\n')
+          PY
+      - name: Fix Android 35 library requirement
+        run: |
+          sed -i 's/compileSdkVersion = 34/compileSdkVersion = 35/' android/variables.gradle
+          sed -i 's/minSdkVersion = 22/minSdkVersion = 23/' android/variables.gradle
+          echo "android.suppressUnsupportedCompileSdk=35" >> android/gradle.properties
+          cat >> android/app/build.gradle <<'EOF'
+
+          configurations.all {
+              resolutionStrategy {
+                  force 'androidx.work:work-runtime:2.9.1'
+              }
+          }
+          dependencies {
+              constraints {
+                  implementation('androidx.work:work-runtime') {
+                      version { strictly '2.9.1' }
+                  }
+              }
+          }
+          EOF
+          grep -n "SdkVersion" android/variables.gradle
+          tail -n 16 android/app/build.gradle
+      - name: Sync
+        run: npx cap sync android
+      - name: Signing key (made once, then reused so every APK installs over the last one)
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add debug.keystore
+            git commit -m "Add signing key"
+            git push
+          fi
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+          cat >> android/app/build.gradle <<'EOF'
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile file('../../debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+          }
+          EOF
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Make update files
+        run: |
+          cd www && zip -qr ../bundle.zip . && cd ..
+          node -e "require('fs').writeFileSync('version.json', JSON.stringify({version:process.env.V, url:'https://github.com/'+process.env.REPO+'/releases/latest/download/bundle.zip', notes:process.env.NOTES}, null, 2))"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "${REPO#*/}.apk"
+          cp index.html "index-v$V.html"
+      - name: Publish release
+        run: gh release create "v$V" "${REPO#*/}.apk" bundle.zip version.json "index-v$V.html" --title "v$V" --notes "$NOTES"

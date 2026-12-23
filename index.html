@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b2a">
+<title>SIVA Messenger</title>
+<script src="app-config.js"></script><script src="capacitor-bridge.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0d1724;--panel:#152337;--panel2:#1b2d43;--line:#29405a;--ink:#f1f5f9;--muted:#9aadc2;--accent:#28c6b2;--radius:20px}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#1b3a50 0,transparent 45%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}button,input{font:inherit}button{min-height:48px;border:0;border-radius:14px;padding:0 16px;font-weight:650;cursor:pointer}.app{max-width:560px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:16px;background:linear-gradient(145deg,#36ddc6,#168a91);display:grid;place-items:center;color:#06252a;font-weight:900;font-size:21px;box-shadow:0 8px 24px #18b7a333}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:800}.brand h1{font-size:21px;line-height:1.15;margin:2px 0}.status{font-size:12px;color:var(--muted)}.avatar{width:42px;height:42px;border-radius:50%;background:#263d54;display:grid;place-items:center;color:#c9f8f1;font-weight:800}.hero{padding:22px;border:1px solid #2b4b60;border-radius:24px;background:linear-gradient(135deg,#19364a,#142538 70%);margin-bottom:18px}.hero h2{font-size:25px;line-height:1.2;margin:8px 0}.hero p{color:#b6c8d8;margin:0 0 16px}.pill{display:inline-flex;align-items:center;gap:7px;color:#b7fff4;font-size:12px;font-weight:700}.dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}.primary{background:var(--accent);color:#062a2b}.secondary{background:#233b52;color:var(--ink);border:1px solid #38536c}.wide{width:100%}.section-head{display:flex;justify-content:space-between;align-items:end;margin:23px 2px 11px}.section-head h3{margin:0;font-size:16px}.section-head span{color:var(--muted);font-size:12px}.methods{display:grid;grid-template-columns:1fr 1fr;gap:10px}.method{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:15px;text-align:left;color:var(--ink);min-height:126px}.method .ico{width:38px;height:38px;border-radius:12px;background:#203b4b;color:var(--accent);display:grid;place-items:center;font-size:19px;margin-bottom:10px}.method strong{display:block;font-size:14px}.method small{display:block;color:var(--muted);font-size:11px;margin-top:3px;font-weight:450}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}.card h3{font-size:15px;margin:0 0 5px}.card p{color:var(--muted);font-size:13px;margin:0}.field{width:100%;height:48px;margin:12px 0;background:#0e1b2a;color:var(--ink);border:1px solid #38516a;border-radius:12px;padding:0 13px;outline:none}.field:focus{border-color:var(--accent)}.hidden{display:none !important}.notice{font-size:12px;color:#a9bdce;margin-top:14px}.tabs{display:flex;gap:8px;margin:20px 0}.tab{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted)}.tab.active{background:#1c3c4a;border-color:#2a8c88;color:#d8fff9}.empty{padding:25px 12px;text-align:center;color:var(--muted)}.empty .bubble{width:58px;height:58px;margin:0 auto 12px;border-radius:20px;background:#1d3448;display:grid;place-items:center;font-size:25px;color:var(--accent)}dialog{width:min(92vw,430px);border:1px solid #38516a;border-radius:22px;background:#152337;color:var(--ink);padding:20px}dialog::backdrop{background:#020812bb}dialog h3{margin:0 0 6px}dialog p{color:var(--muted);font-size:13px}dialog .actions{display:flex;gap:8px;margin-top:15px}dialog .actions button{flex:1}.small{font-size:11px;color:var(--muted)}.settings{margin-top:28px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.setting-row label{font-size:13px}.setting-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}.barwrap{height:6px;background:#293e53;border-radius:8px;overflow:hidden}.bar{height:100%;width:0;background:var(--accent)}@media(min-width:520px){.app{padding-top:30px}}
+</style>
+</head>
+<body><main class="app">
+<header class="top"><div class="brand"><div class="logo">S</div><div><div class="eyebrow">Private message bridge</div><h1>SIVA Messenger</h1><div class="status">Your devices, connected securely</div></div></div><div class="avatar">S</div></header>
+<section class="hero"><div class="pill"><span class="dot"></span> DEVICE LINKING</div><h2>Keep both phones<br>in sync.</h2><p>Pair Mom's phone with yours to build a shared inbox for SMS and supported app notifications.</p><button class="primary" id="startPair">Connect a phone&nbsp; →</button></section>
+<div class="section-head"><h3>Pair another device</h3><span>Choose a method</span></div>
+<section class="methods">
+<button class="method" data-method="qr"><span class="ico">▦</span><strong>Scan QR code</strong><small>Fast phone-to-phone pairing</small></button>
+<button class="method" data-method="code"><span class="ico">⌗</span><strong>Pairing code</strong><small>Enter a one-time code</small></button>
+<button class="method" data-method="ip"><span class="ico">⌁</span><strong>IP address</strong><small>Same Wi-Fi network</small></button>
+<button class="method" data-method="file"><span class="ico">⇧</span><strong>Pairing file</strong><small>Export or import a file</small></button>
+</section>
+<div class="section-head"><h3>Shared inbox</h3><span id="deviceLabel">No device paired</span></div>
+<section class="card"><div class="empty"><div class="bubble">✉</div><strong>No forwarded messages yet</strong><p>Pair Mom's phone to start receiving messages here.</p></div></section>
+<div class="tabs"><button class="tab active">All messages</button><button class="tab">SMS</button><button class="tab">App alerts</button></div>
+<section class="card settings" id="updCard"><h3>App settings & updates</h3><p id="updVer">Installed version</p><p id="updMsg" aria-live="polite">Check for app updates.</p><div id="updBarWrap" class="barwrap hidden"><div id="updBar" class="bar"></div></div><div class="setting-row"><label for="updAuto">Check automatically</label><input id="updAuto" type="checkbox" checked></div><input class="field" id="updUrl" placeholder="Update link (advanced)" aria-label="Update link"><div class="setting-row"><button class="secondary" id="updCheckBtn">Check updates</button><button class="primary hidden" id="updInstallBtn">Install update</button></div></section>
+<p class="notice">Prototype build: pairing screens are a UI foundation only. Live SMS, notification capture, encrypted transfer and remote replies require native Android modules and a trusted backend.</p>
+</main>
+<dialog id="pairDialog"><h3 id="dialogTitle">Connect a device</h3><p id="dialogText">Choose how you want to pair your phones.</p><input class="field" id="pairInput" placeholder="Enter pairing details"><div class="small" id="pairHint">This prototype does not transmit data yet.</div><div class="actions"><button class="secondary" id="pairCancel">Cancel</button><button class="primary" id="pairContinue">Continue</button></div></dialog>
+<script>
+(function(){'use strict';var $=function(id){return document.getElementById(id)};var dialog=$('pairDialog');var info={qr:['Scan QR code','On the other phone, open SIVA Messenger and show its pairing QR code.','QR scan will be connected to the native camera module in a later build.'],code:['Pairing code','Enter the one-time code shown on the other phone.','Use a fresh code and confirm the device name before trusting it.'],ip:['Connect by IP address','Enter the other phone’s local IP address and port.','Both phones must be on the same Wi-Fi. IP pairing will still require authentication.'],file:['Pairing file','Choose a pairing file exported by the other phone.','Pairing files will be short-lived and protected in a later build.']};function open(method){var d=info[method];if(!d)return;$('dialogTitle').textContent=d[0];$('dialogText').textContent=d[1];$('pairHint').textContent=d[2];$('pairInput').value='';$('pairInput').placeholder=method==='ip'?'Example: 192.168.1.20:8787':method==='code'?'6-digit pairing code':method==='file'?'Pairing file name':'QR pairing';$('pairInput').classList.toggle('hidden',method==='qr'||method==='file');$('pairContinue').textContent=method==='file'?'Choose file':method==='qr'?'Open scanner':'Continue';dialog.dataset.method=method;dialog.showModal()}document.querySelectorAll('[data-method]').forEach(function(b){b.addEventListener('click',function(){open(b.dataset.method)})});$('startPair').addEventListener('click',function(){open('qr')});$('pairCancel').addEventListener('click',function(){dialog.close()});$('pairContinue').addEventListener('click',function(){var m=dialog.dataset.method;if(m==='file'){var f=document.createElement('input');f.type='file';f.accept='.json,.sivapair,application/json';f.click();f.onchange=function(){if(f.files&&f.files[0])alert('Selected '+f.files[0].name+'. Import will be implemented in the next stage.')}}else if(m==='qr'){alert('QR scanner will be added with the native Android camera module.')}else{alert('Pairing UI prototype only. No connection was made.')}dialog.close()});document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});b.classList.add('active')})});})();
+</script>
+<!-- AI Handover Box inserts the aiboxHead control script when this app is pushed. -->
+<script id="aiboxHead">(function HEAD_CLIENT(){
+  if(window.__aiboxHead)return;window.__aiboxHead=1;
+  var C=window.APP_CONFIG||{},m=/github\.com\/([^\/\s]+\/[^\/\s]+)\//.exec(C.updateUrl||'');
+  if(!m||!C.version||C.version==='dev')return;
+  var repo=m[1],cur=String(C.version).replace(/^v/i,''),P='aiboxhead_'+repo.replace(/[^\w]/g,'_')+'_';
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(P+k)||'';if(v==='')localStorage.removeItem(P+k);else localStorage.setItem(P+k,v)}catch(e){}return ''}
+  function cmp(a,b){a=String(a).replace(/^v/i,'').split('.');b=String(b).replace(/^v/i,'').split('.');for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i],10)||0,y=parseInt(b[i],10)||0;if(x!==y)return x>y?1:-1}return 0}
+  function el(t,css,txt){var e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e}
+  var BASE='font-family:inherit;',BTN='padding:12px 16px;border:0;border-radius:12px;font-size:1rem;font-weight:700;background:var(--accent,#ff9f1c);color:#1a1200;cursor:pointer;';
+  var BTN2='padding:12px 16px;border:1px solid currentColor;border-radius:12px;font-size:1rem;font-weight:700;background:transparent;color:inherit;cursor:pointer;';
+  var box=null,stt=null,tmr=0;
+  function openUrl(u){try{window.open(u,'_blank')}catch(e){location.href=u}}
+  function ready(f){if(document.body)f();else document.addEventListener('DOMContentLoaded',f)}
+  function st(t){if(stt)stt.textContent=t}
+  function done(tag){if(tag)ls('later',tag);clearInterval(tmr);try{if(box)box.remove()}catch(e){}box=null;stt=null}
+  function upd(){var chk=document.getElementById('updCheckBtn');
+    if(!chk){openUrl('https://github.com/'+repo+'/releases/latest');return}
+    st('Checking for the update…');chk.click();var n=0,went=0;clearInterval(tmr);
+    tmr=setInterval(function(){n++;var ins=document.getElementById('updInstallBtn'),mg=document.getElementById('updMsg');
+      if(mg&&mg.textContent)st(mg.textContent);
+      if(ins&&!went&&!ins.classList.contains('hidden')){went=1;ins.click()}
+      if(n===40&&!went)st('Could not start the update here. You can update later from Settings.');
+      if(n>600||!box)clearInterval(tmr)},500)}
+  function show(tag,notes){ready(function(){if(box)return;
+    box=el('div','position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147482000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;'+BASE);
+    var card=el('div','background:var(--panel,#171e23);color:var(--text,#e7edf0);border:1px solid var(--line,#2a363e);border-radius:16px;padding:18px;max-width:420px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)');
+    card.appendChild(el('div','font-size:.7rem;letter-spacing:.06em;opacity:.6;margin-bottom:6px','UPDATE AVAILABLE'));
+    card.appendChild(el('h2','margin:0 0 8px;font-size:1.15rem','A new update is ready'));
+    if(notes){card.appendChild(el('div','font-size:.8rem;opacity:.7;margin-bottom:4px','What is new'));card.appendChild(el('p','margin:0 0 12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere',notes))}
+    stt=el('p','min-height:1.2em;margin:0 0 8px;font-size:.85rem;opacity:.85','');card.appendChild(stt);
+    var row=el('div','display:flex;gap:8px'),b1=el('button',BTN+'flex:1','Update now'),b2=el('button',BTN2+'flex:1','Later');
+    b1.onclick=upd;b2.onclick=function(){done(tag)};box.onclick=function(e){if(e.target===box)done(tag)};
+    row.appendChild(b1);row.appendChild(b2);card.appendChild(row);box.appendChild(card);document.body.appendChild(box)})}
+  function check(force){var au=document.getElementById('updAuto');if(au&&!au.checked)return;
+    if(!force&&Date.now()-(+ls('t')||0)<600000)return;ls('t',String(Date.now()));
+    try{fetch('https://raw.githubusercontent.com/'+repo+'/HEAD/aibox-notice.json?t='+(Date.now()/60000|0),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      var a=j&&j.announce;if(!a||!a.version)return;var tag=String(a.version).replace(/^v/i,'');if(cmp(tag,cur)<=0||ls('later')===tag)return;
+      show(tag,String(a.msg||'').slice(0,600))}).catch(function(){})}catch(e){}}
+  var cat=null;
+  function others(){return((cat&&cat.apps)||[]).filter(function(a){return a&&a.repo&&String(a.repo).toLowerCase()!==repo.toLowerCase()})}
+  function paintBtn(){ready(function(){var card=document.getElementById('updCard'),b=document.getElementById('aiboxMoreBtn');
+    if(!others().length){if(b)b.remove();return}
+    if(!card)return;var label='More apps from '+(cat.owner||'the owner');
+    if(!b){b=el('button','padding:10px 16px;margin:6px',label);b.id='aiboxMoreBtn';b.type='button';b.onclick=more;card.appendChild(b)}else b.textContent=label})}
+  function loadCat(){try{cat=JSON.parse(ls('cat')||'null')}catch(e){cat=null}paintBtn();
+    try{fetch('https://raw.githubusercontent.com/'+repo.split('/')[0]+'/aibox-catalog/HEAD/apps.json?t='+(Date.now()/60000|0),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||!j.apps)return;cat=j;ls('cat',JSON.stringify(j));paintBtn()}).catch(function(){})}catch(e){}}
+  function grab(a,btn,msg){btn.disabled=true;msg.textContent='Looking for the latest version…';
+    fetch('https://api.github.com/repos/'+a.repo+'/releases/latest',{headers:{'Accept':'application/vnd.github+json'}}).then(function(r){if(!r.ok)throw new Error('none');return r.json()}).then(function(j){
+      var f=(j.assets||[]).filter(function(x){return /\.apk$/i.test(x.name)})[0];if(!f)throw new Error('none');msg.textContent='Downloading '+f.name+'…';
+      return fetch(f.url,{headers:{'Accept':'application/octet-stream'}}).then(function(r){if(!r.ok)throw new Error('dl');return r.blob()}).then(function(bl){
+        var u=URL.createObjectURL(bl),x=document.createElement('a');x.href=u;x.download=f.name;document.body.appendChild(x);x.click();x.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);
+        msg.textContent='Downloaded. Open it from Downloads or the notification and tap Install.'},function(){try{window.open(f.browser_download_url,'_blank')}catch(e){}msg.textContent='Opening the download in your browser…'})})
+    .catch(function(e){msg.textContent=e&&e.message==='none'?'Not available to download yet.':'Could not download. Try again later.'}).then(function(){btn.disabled=false})}
+  function more(){ready(function(){var l=others();if(!l.length||document.getElementById('aiboxMore'))return;
+    var ov=el('div','position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147482500;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;'+BASE);ov.id='aiboxMore';
+    var card=el('div','background:var(--panel,#171e23);color:var(--text,#e7edf0);border:1px solid var(--line,#2a363e);border-radius:16px;padding:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)');
+    card.appendChild(el('h2','margin:0 0 10px;font-size:1.1rem','More apps from '+(cat.owner||'the owner')));
+    l.forEach(function(a){var row=el('div','border:1px solid var(--line,#2a363e);border-radius:12px;padding:10px;margin-bottom:8px');
+      row.appendChild(el('div','font-weight:700',a.name||String(a.repo).split('/')[1]));if(a.desc)row.appendChild(el('div','font-size:.8rem;opacity:.75;margin:2px 0 8px',a.desc));
+      var b=el('button',BTN+'padding:8px 14px;font-size:.85rem','Download'),msg=el('div','font-size:.78rem;opacity:.85;margin-top:6px;min-height:1em','');
+      b.onclick=function(){grab(a,b,msg)};row.appendChild(b);row.appendChild(msg);card.appendChild(row)});
+    var x=el('button',BTN2+'width:100%','Close');x.onclick=function(){ov.remove()};card.appendChild(x);ov.onclick=function(e){if(e.target===ov)ov.remove()};
+    ov.appendChild(card);document.body.appendChild(ov)})}
+  window.aiboxHead={check:function(){check(true)},more:more};
+  function start(){loadCat();setTimeout(check,2500);document.addEventListener('visibilitychange',function(){if(!document.hidden)check()})}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()
+})();</script></body></html>

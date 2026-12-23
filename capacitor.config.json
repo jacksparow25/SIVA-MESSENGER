@@ -1,0 +1,11 @@
+{
+  "appId": "com.app.siva_messenger",
+  "appName": "SIVA Messenger",
+  "webDir": "www",
+  "backgroundColor": "#0f1417",
+  "server": {"androidScheme": "https"},
+  "plugins": {
+    "CapacitorUpdater": {"autoUpdate": false},
+    "StatusBar": {"style": "DARK", "backgroundColor": "#0f1417", "overlaysWebView": false}
+  }
+}
