@@ -97,6 +97,9 @@ jobs:
           package com.app.siva_messenger;
 
           import android.Manifest;
+          import android.app.Activity;
+          import android.provider.ContactsContract.CommonDataKinds.Phone;
+          import androidx.activity.result.ActivityResult;
           import android.content.Intent;
           import android.database.Cursor;
           import android.net.Uri;
@@ -106,6 +109,32 @@ jobs:
 
           @CapacitorPlugin(name = "WaCall", permissions = { @Permission(alias = "contacts", strings = { Manifest.permission.READ_CONTACTS }) })
           public class WaCallPlugin extends Plugin {
+              @PluginMethod
+              public void pick(PluginCall c) {
+                  startActivityForResult(c, new Intent(Intent.ACTION_PICK, Phone.CONTENT_URI), "picked");
+              }
+
+              @ActivityCallback
+              private void picked(PluginCall c, ActivityResult r) {
+                  if (c == null) return;
+                  if (r.getResultCode() != Activity.RESULT_OK || r.getData() == null) {
+                      c.reject("cancelled");
+                      return;
+                  }
+                  try (Cursor q = getContext().getContentResolver().query(r.getData().getData(), new String[] { Phone.DISPLAY_NAME, Phone.NUMBER }, null, null, null)) {
+                      if (q == null || !q.moveToFirst()) {
+                          c.reject("Could not read this contact.");
+                          return;
+                      }
+                      JSObject o = new JSObject();
+                      o.put("name", q.getString(0));
+                      o.put("phone", q.getString(1));
+                      c.resolve(o);
+                  } catch (Exception e) {
+                      c.reject("Could not read this contact.");
+                  }
+              }
+
               @PluginMethod
               public void call(PluginCall c) {
                   if (getPermissionState("contacts") != PermissionState.GRANTED) requestPermissionForAlias("contacts", c, "done");
@@ -120,6 +149,7 @@ jobs:
 
               private void dial(PluginCall c) {
                   String num = c.getString("phone", "");
+                  if (num.length() > 10) num = num.substring(num.length() - 10);
                   String[][] apps = { { "com.whatsapp", "vnd.android.cursor.item/vnd.com.whatsapp.voip.call" }, { "com.whatsapp.w4b", "vnd.android.cursor.item/vnd.com.whatsapp.w4b.voip.call" } };
                   try {
                       for (String[] a : apps) {
@@ -127,7 +157,7 @@ jobs:
                               while (q != null && q.moveToNext()) {
                                   String jid = String.valueOf(q.getString(1)).split("@")[0];
                                   String label = String.valueOf(q.getString(2)).replaceAll("\\D", "");
-                                  if (!jid.equals(num) && !label.endsWith(num)) continue;
+                                  if (!jid.endsWith(num) && !label.endsWith(num)) continue;
                                   Intent i = new Intent(Intent.ACTION_VIEW);
                                   i.setDataAndType(Uri.withAppendedPath(Data.CONTENT_URI, q.getString(0)), a[1]);
                                   i.setPackage(a[0]);
@@ -138,7 +168,7 @@ jobs:
                               }
                           }
                       }
-                      c.reject("Not found. Save this number in phone Contacts, open WhatsApp once, then try again.");
+                      c.reject("Not found. Check this contact is on WhatsApp, open WhatsApp once, then try again.");
                   } catch (Exception e) {
                       c.reject("Could not start the WhatsApp call.");
                   }
