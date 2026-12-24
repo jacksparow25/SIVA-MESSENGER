@@ -151,6 +151,7 @@ jobs:
                   String num = c.getString("phone", "");
                   if (num.length() > 10) num = num.substring(num.length() - 10);
                   String[][] apps = { { "com.whatsapp", "vnd.android.cursor.item/vnd.com.whatsapp.voip.call" }, { "com.whatsapp.w4b", "vnd.android.cursor.item/vnd.com.whatsapp.w4b.voip.call" } };
+                  String why = null;
                   try {
                       for (String[] a : apps) {
                           try (Cursor q = getContext().getContentResolver().query(Data.CONTENT_URI, new String[] { Data._ID, Data.DATA1, Data.DATA3 }, Data.MIMETYPE + "=?", new String[] { a[1] }, null)) {
@@ -162,15 +163,25 @@ jobs:
                                   i.setDataAndType(Uri.withAppendedPath(Data.CONTENT_URI, q.getString(0)), a[1]);
                                   i.setPackage(a[0]);
                                   i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                  getContext().startActivity(i);
+                                  try {
+                                  getActivity().startActivity(i);
+                              } catch (Exception first) {
+                                  i.setPackage(null);
+                                  try {
+                                      getActivity().startActivity(i);
+                                  } catch (Exception second) {
+                                      why = second.toString();
+                                      continue;
+                                  }
+                              }
                                   c.resolve();
                                   return;
                               }
                           }
                       }
-                      c.reject("Not found. Check this contact is on WhatsApp, open WhatsApp once, then try again.");
+                      c.reject(why != null ? "Call error: " + why : "Not found. Check this contact is on WhatsApp, open WhatsApp once, then try again.");
                   } catch (Exception e) {
-                      c.reject("Could not start the WhatsApp call.");
+                      c.reject("Call error: " + e.toString());
                   }
               }
           }
