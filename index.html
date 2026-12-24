@@ -12,9 +12,11 @@
 #whereBtn{min-height:60px;margin-bottom:10px;font-size:17px}body.mom #whereBtn,body.mom #mapLink{display:none}
 #qrImg{display:block;width:100%;max-width:280px;margin:12px auto;border-radius:12px;background:#fff}#qrImg.hidden{display:none}body.mom #myName{display:none}
 </style>
+<style>.callgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.callgrid button{min-height:104px;border:0;border-radius:16px;background:#128c4b;color:#fff;font:700 1.2rem inherit;font-family:inherit;padding:10px;overflow-wrap:anywhere;transition:transform .12s}.callgrid button:active{transform:scale(.96)}.callgrid button::before{content:"📞";display:block;font-size:2rem}.callgrid.edit button{outline:3px dashed currentColor}.callgrid.edit button::before{content:"✏️"}</style>
 </head>
 <body><main class="app">
 <header class="top"><div class="brand"><div class="logo">S</div><div><div class="eyebrow">Private message bridge</div><h1>SIVA Messenger</h1><div class="status">Your devices, connected securely</div></div></div><div class="avatar">S</div></header>
+<section class="card settings" id="callCard"><h3>📞 WhatsApp call</h3><div class="callgrid"><button data-call="0"></button><button data-call="1"></button><button data-call="2"></button><button data-call="3"></button></div><button class="secondary wide" id="callEdit">Add or change names</button></section>
 <section class="hero"><div class="pill"><span class="dot"></span> DEVICE LINKING</div><h2>Keep both phones<br>in sync.</h2><p>Pair Mom's phone with yours to send each other messages.</p><button class="primary" id="startPair">Connect a phone&nbsp; →</button></section>
 <div class="section-head"><h3>Pair another device</h3><span>Choose a method</span></div>
 <section class="methods">
@@ -80,6 +82,12 @@ document.querySelectorAll('[data-role]').forEach(function(b){b.addEventListener(
 $('myName').value=load('siva_name','');$('myName').addEventListener('change',function(){save('siva_name',$('myName').value.trim());if(pair&&aes)send({t:'here',id:rid()}).catch(function(){})});
 $('mapLink').value=load('siva_map','');$('mapLink').addEventListener('change',function(){save('siva_map',$('mapLink').value.trim())});
 $('whereBtn').addEventListener('click',function(){var m=/https:\/\/(maps\.app\.goo\.gl|(www\.)?google\.[a-z.]+\/maps)\S*/.exec(load('siva_map',''));window.open(m?m[0]:'https://www.google.com/maps','_blank')});
+var calls=load('siva_calls',[]),callEd=false;
+function paintCalls(){document.querySelectorAll('[data-call]').forEach(function(b){var c=calls[b.dataset.call];b.textContent=c?c.n:'Add name'});document.querySelector('.callgrid').classList.toggle('edit',callEd);$('callEdit').textContent=callEd?'Done':'Add or change names'}
+function editCall(i){var c=calls[i]||{n:'',p:''},n=prompt('Name on the button',c.n);if(n===null)return;var num=prompt('WhatsApp number with country code (example +91 98765 43210)',c.p);if(num===null)return;num=num.replace(/\D/g,'');if(!n.trim()||num.length<10){alert('Enter a name and the full number with country code.');return}calls[i]={n:n.trim().slice(0,20),p:num};save('siva_calls',calls);paintCalls()}
+function waCall(c){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.WaCall;if(!P){alert('Install the new APK to make calls.');return}P.call({phone:c.p}).catch(function(e){alert((e&&e.message)||'Call did not start.')})}
+document.querySelectorAll('[data-call]').forEach(function(b){b.addEventListener('click',function(){var i=b.dataset.call;if(callEd||!calls[i])editCall(i);else waCall(calls[i])})});
+$('callEdit').addEventListener('click',function(){callEd=!callEd;paintCalls()});paintCalls();
 paintRole();paint();draw();connect();if(!role)$('roleDialog').showModal()})();
 </script>
 <!-- AI Handover Box inserts the aiboxHead control script when this app is pushed. -->
