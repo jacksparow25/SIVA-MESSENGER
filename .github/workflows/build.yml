@@ -90,6 +90,76 @@ jobs:
           tail -n 16 android/app/build.gradle
       - name: Sync
         run: npx cap sync android
+      - name: WhatsApp call plugin
+        run: |
+          D=android/app/src/main/java/com/app/siva_messenger
+          cat > $D/WaCallPlugin.java <<'EOF'
+          package com.app.siva_messenger;
+
+          import android.Manifest;
+          import android.content.Intent;
+          import android.database.Cursor;
+          import android.net.Uri;
+          import android.provider.ContactsContract.Data;
+          import com.getcapacitor.*;
+          import com.getcapacitor.annotation.*;
+
+          @CapacitorPlugin(name = "WaCall", permissions = { @Permission(alias = "contacts", strings = { Manifest.permission.READ_CONTACTS }) })
+          public class WaCallPlugin extends Plugin {
+              @PluginMethod
+              public void call(PluginCall c) {
+                  if (getPermissionState("contacts") != PermissionState.GRANTED) requestPermissionForAlias("contacts", c, "done");
+                  else dial(c);
+              }
+
+              @PermissionCallback
+              private void done(PluginCall c) {
+                  if (getPermissionState("contacts") == PermissionState.GRANTED) dial(c);
+                  else c.reject("Allow Contacts for this app in phone Settings.");
+              }
+
+              private void dial(PluginCall c) {
+                  String num = c.getString("phone", "");
+                  String[][] apps = { { "com.whatsapp", "vnd.android.cursor.item/vnd.com.whatsapp.voip.call" }, { "com.whatsapp.w4b", "vnd.android.cursor.item/vnd.com.whatsapp.w4b.voip.call" } };
+                  try {
+                      for (String[] a : apps) {
+                          try (Cursor q = getContext().getContentResolver().query(Data.CONTENT_URI, new String[] { Data._ID, Data.DATA1, Data.DATA3 }, Data.MIMETYPE + "=?", new String[] { a[1] }, null)) {
+                              while (q != null && q.moveToNext()) {
+                                  String jid = String.valueOf(q.getString(1)).split("@")[0];
+                                  String label = String.valueOf(q.getString(2)).replaceAll("\\D", "");
+                                  if (!jid.equals(num) && !label.endsWith(num)) continue;
+                                  Intent i = new Intent(Intent.ACTION_VIEW);
+                                  i.setDataAndType(Uri.withAppendedPath(Data.CONTENT_URI, q.getString(0)), a[1]);
+                                  i.setPackage(a[0]);
+                                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                  getContext().startActivity(i);
+                                  c.resolve();
+                                  return;
+                              }
+                          }
+                      }
+                      c.reject("Not found. Save this number in phone Contacts, open WhatsApp once, then try again.");
+                  } catch (Exception e) {
+                      c.reject("Could not start the WhatsApp call.");
+                  }
+              }
+          }
+          EOF
+          cat > $D/MainActivity.java <<'EOF'
+          package com.app.siva_messenger;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle b) {
+                  registerPlugin(WaCallPlugin.class);
+                  super.onCreate(b);
+              }
+          }
+          EOF
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.READ_CONTACTS" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
       - name: Signing key (made once, then reused so every APK installs over the last one)
         run: |
           if [ ! -f debug.keystore ]; then
