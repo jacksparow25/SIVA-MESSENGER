@@ -11,6 +11,7 @@
 .roles button{flex:1;min-height:56px}.roles b{display:block;font-size:34px}.roles .on{border:2px solid var(--accent);background:#1c3c4a}body.mom .hero p,body.mom .methods,body.mom .methods+.section-head,body.mom .section-head:has(+.methods),body.mom .tabs,body.mom .compose,body.mom #unpair{display:none}body.mom .quick{grid-template-columns:1fr}body.mom .quick button{min-height:110px;font-size:20px}body.mom .quick b{font-size:44px}body.mom .msg{font-size:24px}
 #whereBtn{min-height:60px;margin-bottom:10px;font-size:17px}body.mom #whereBtn,body.mom #mapLink{display:none}
 #qrImg{display:block;width:100%;max-width:280px;margin:12px auto;border-radius:12px;background:#fff}#qrImg.hidden{display:none}body.mom #myName{display:none}
+#logBox{max-height:220px;overflow:auto;margin:12px 0 0;padding:12px;border-radius:14px;background:#0e1b2a;border:1px solid var(--line);font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}#logCard button{flex:1}
 #scanVideo{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--radius);border:2px solid var(--accent);background:#000}
 </style>
 <style>.callgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.callgrid button{min-height:104px;border:0;border-radius:16px;background:#128c4b;color:#fff;font:700 1.2rem inherit;font-family:inherit;padding:10px;overflow-wrap:anywhere;transition:transform .12s}.callgrid button:active{transform:scale(.96)}.callgrid button::before{content:"📞";display:block;font-size:2rem}.callgrid.edit button{outline:3px dashed currentColor}.callgrid.edit button::before{content:"✏️"}</style>
@@ -34,6 +35,7 @@
 <button class="secondary wide hidden" id="unpair">Disconnect phone</button>
 <div class="tabs"><button class="tab active">All messages</button><button class="tab">SMS</button><button class="tab">App alerts</button></div>
 <section class="card settings" id="roleCard"><h3>Which phone is this?</h3><div class="setting-row roles"><button class="secondary" data-role="mom">👩 Mom's phone</button><button class="secondary" data-role="me">🧑 Family phone</button></div><input class="field" id="myName" placeholder="Your name (example: Priya)" aria-label="Your name" maxlength="20"><input class="field" id="mapLink" placeholder="Paste Mom's Google Maps sharing link" aria-label="Mom's location link"></section>
+<section class="card settings" id="logCard"><h3>Connection log</h3><p>Newest first. No message text or pairing code is saved.</p><pre id="logBox"></pre><div class="setting-row"><button class="primary" id="logTest">Test server</button><button class="secondary" id="logCopy">Copy</button><button class="secondary" id="logClear">Clear</button></div></section>
 <section class="card settings" id="updCard"><h3>App settings & updates</h3><p id="updVer">Installed version</p><p id="updMsg" aria-live="polite">Check for app updates.</p><div id="updBarWrap" class="barwrap hidden"><div id="updBar" class="bar"></div></div><div class="setting-row"><label for="updAuto">Check automatically</label><input id="updAuto" type="checkbox" checked></div><input class="field" id="updUrl" placeholder="Update link (advanced)" aria-label="Update link"><div class="setting-row"><button class="secondary" id="updCheckBtn">Check updates</button><button class="primary hidden" id="updInstallBtn">Install update</button></div></section>
 <p class="notice">Messages are encrypted and pass through ntfy.sh. Keep your code private. Messages arrive while the app is open (saved up to 12 hours). SMS and app alert forwarding are not added yet.</p>
 </main>
@@ -45,6 +47,11 @@
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Phone storage is full.')}}
 var pair=load(KEY,null),inbox=load(BOX,[]);
+var logs=load('siva_log',[]),lastLog='';
+function paintLog(){$('logBox').textContent=logs.length?logs.join('\n'):'Nothing logged yet.'}
+function addLog(t){if(t===lastLog)return;lastLog=t;logs.unshift(new Date().toLocaleTimeString()+'  '+t);logs=logs.slice(0,80);save('siva_log',logs);paintLog()}
+function testServer(){addLog('Testing server… phone says '+(navigator.onLine?'online':'offline'));var t0=Date.now(),c=new AbortController(),timer=setTimeout(function(){c.abort()},10000);$('logTest').disabled=true;
+fetch('https://ntfy.sh/v1/health',{cache:'no-store',signal:c.signal}).then(function(r){addLog('Server test: '+(r.ok?'OK':'error '+r.status)+' in '+(Date.now()-t0)+' ms')}).catch(function(e){addLog('Server test failed: '+(e.name==='AbortError'?'no answer in 10 s':e.message))}).then(function(){clearTimeout(timer);lastLog='';$('logTest').disabled=false})}
 function clean(c){return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function nice(c){return c.replace(/(.{4})(?=.)/g,'$1-')}
 function newCode(){var r=crypto.getRandomValues(new Uint8Array(12)),c='';for(var i=0;i<12;i++)c+=ABC[r[i]%32];return c}
@@ -52,8 +59,8 @@ function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2
 function b64(u){var s='';u.forEach(function(x){s+=String.fromCharCode(x)});return btoa(s)}
 function un(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
 function keys(code){var t=new TextEncoder();return crypto.subtle.digest('SHA-256',t.encode('siva-topic:'+code)).then(function(h){topic='siva_'+Array.from(new Uint8Array(h)).slice(0,16).map(function(x){return('0'+x.toString(16)).slice(-2)}).join('');return crypto.subtle.importKey('raw',t.encode(code),'PBKDF2',false,['deriveKey'])}).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:t.encode('siva-messenger-v1'),iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
-function send(o){if(!aes)return Promise.reject(new Error('Not connected'));o.from=pair.me;o.name=role==='mom'?'Mom':load('siva_name','')||'Family';var iv=crypto.getRandomValues(new Uint8Array(12));return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},aes,new TextEncoder().encode(JSON.stringify(o))).then(function(c){return fetch('https://ntfy.sh/'+topic,{method:'POST',body:b64(iv)+'.'+b64(new Uint8Array(c))})}).then(function(r){if(!r.ok)throw new Error(r.status===429?'Daily free limit reached':'Server error '+r.status)})}
-function state(t,on){$('deviceLabel').textContent=t;document.querySelector('.status').textContent=t;document.querySelector('.dot').style.background=on?'var(--accent)':'#e8a13a'}
+function send(o){if(!aes)return Promise.reject(new Error('Not connected'));o.from=pair.me;o.name=role==='mom'?'Mom':load('siva_name','')||'Family';var iv=crypto.getRandomValues(new Uint8Array(12));return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},aes,new TextEncoder().encode(JSON.stringify(o))).then(function(c){return fetch('https://ntfy.sh/'+topic,{method:'POST',body:b64(iv)+'.'+b64(new Uint8Array(c))})}).then(function(r){if(!r.ok)throw new Error(r.status===429?'Daily free limit reached':'Server error '+r.status);addLog('Sent: '+o.t)}).catch(function(e){addLog('Send failed ('+o.t+'): '+e.message);throw e})}
+function state(t,on){addLog(t);$('deviceLabel').textContent=t;document.querySelector('.status').textContent=t;document.querySelector('.dot').style.background=on?'var(--accent)':'#e8a13a'}
 function who(){var n=Object.keys(pair.m||{}).map(function(k){return pair.m[k]});n=n.filter(function(x,i){return n.indexOf(x)===i});return 'Connected'+(n.length?' · '+n.join(', '):'')}
 function showQR(){var q=qrcode(0,'M');q.addData('SIVA:'+pair.code);q.make();$('qrImg').src=q.createDataURL(8,16)}
 var cam=null,scanRun=0;
@@ -66,9 +73,9 @@ $('scanCancel').addEventListener('click',stopScan);$('scanPhotoBtn').addEventLis
 function scanPhoto(){var f=document.createElement('input');f.type='file';f.accept='image/*';f.capture='environment';f.onchange=function(){if(!f.files[0])return;var u=URL.createObjectURL(f.files[0]),im=new Image();im.onload=function(){var code=readQR(im,im.width,im.height,1200);URL.revokeObjectURL(u);if(code)start(code);else alert('QR not found. Take the photo again, closer.')};im.src=u};f.click()}
 var netTimer=0;
 function connect(again){clearTimeout(netTimer);if(es){es.close();es=null}aes=null;if(!pair){state('No device paired',false);return}var code=pair.code;state(again===true?'Server not reached. Retrying…':'Connecting…',false);
-function retry(ms){clearTimeout(netTimer);netTimer=setTimeout(function(){connect(true)},ms)}
-keys(code).then(function(k){if(!pair||pair.code!==code)return;aes=k;if(es)es.close();es=new EventSource('https://ntfy.sh/'+topic+'/sse?since=12h');retry(15000);es.onopen=function(){clearTimeout(netTimer);state(pair.seen?who():'Waiting for other phone',!!pair.seen);send({t:'hello',id:rid()}).catch(function(){})};es.onerror=function(){state('No internet. Retrying…',false);retry(30000)};es.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event!=='message')return;var p=String(m.message).split('.');crypto.subtle.decrypt({name:'AES-GCM',iv:un(p[0])},aes,un(p[1])).then(function(d){got(JSON.parse(new TextDecoder().decode(d)),m.time*1000)}).catch(function(){})}}).catch(function(){state('Could not start secure connection',false)})}
-function got(o,time){if(!pair||o.from===pair.me)return;var fresh=!pair.seen;pair.seen=Date.now();if(o.name){pair.m=pair.m||{};pair.m[o.from]=String(o.name).slice(0,20)}save(KEY,pair);state(who(),true);
+function retry(ms){clearTimeout(netTimer);netTimer=setTimeout(function(){addLog('No connection, trying again');connect(true)},ms)}
+keys(code).then(function(k){if(!pair||pair.code!==code)return;aes=k;if(es)es.close();es=new EventSource('https://ntfy.sh/'+topic+'/sse?since=12h');retry(15000);es.onopen=function(){clearTimeout(netTimer);addLog('Server answered');state(pair.seen?who():'Waiting for other phone',!!pair.seen);send({t:'hello',id:rid()}).catch(function(){})};es.onerror=function(){addLog(es&&es.readyState===2?'Server refused the connection':'Connection dropped');state('No internet. Retrying…',false);retry(30000)};es.onmessage=function(e){var m;try{m=JSON.parse(e.data)}catch(x){return}if(m.event!=='message')return;var p=String(m.message).split('.');crypto.subtle.decrypt({name:'AES-GCM',iv:un(p[0])},aes,un(p[1])).then(function(d){got(JSON.parse(new TextDecoder().decode(d)),m.time*1000)}).catch(function(){})}}).catch(function(){state('Could not start secure connection',false)})}
+function got(o,time){if(!pair||o.from===pair.me)return;addLog('Received: '+o.t);var fresh=!pair.seen;pair.seen=Date.now();if(o.name){pair.m=pair.m||{};pair.m[o.from]=String(o.name).slice(0,20)}save(KEY,pair);state(who(),true);
 if(o.t==='hello'){if(fresh||Date.now()-time<30000)send({t:'here',id:rid()}).catch(function(){})}
 else if(o.t==='ack'){inbox.forEach(function(x){if(x.id===o.id){x.ok=1;x.by=x.by||[];if(o.name&&x.by.indexOf(o.name)<0)x.by.push(o.name)}});save(BOX,inbox);draw()}
 else if((o.t==='msg'||o.t==='sms'||o.t==='app')&&!inbox.some(function(x){return x.id===o.id})){add({id:o.id,t:o.t,text:String(o.text),who:String(o.name||'Family').slice(0,20),time:time});if(navigator.vibrate)navigator.vibrate([200,100,200]);send({t:'ack',id:o.id}).catch(function(){})}}
@@ -99,7 +106,10 @@ function editCall(i){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.WaCall;if(
 function waCall(c){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.WaCall;if(!P){alert('Install the new APK to make calls.');return}P.call({phone:c.p}).catch(function(e){alert((e&&e.message)||'Call did not start.')})}
 document.querySelectorAll('[data-call]').forEach(function(b){b.addEventListener('click',function(){var i=b.dataset.call;if(callEd||!calls[i])editCall(i);else waCall(calls[i])})});
 $('callEdit').addEventListener('click',function(){callEd=!callEd;paintCalls()});paintCalls();
-paintRole();paint();draw();connect();if(!role)$('roleDialog').showModal()})();
+$('logTest').addEventListener('click',testServer);$('logClear').addEventListener('click',function(){logs=[];lastLog='';save('siva_log',logs);paintLog()});
+$('logCopy').addEventListener('click',function(){var t=logs.join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){alert('Log copied.')}).catch(function(){alert('Could not copy. Press and hold the log to select it.')})});
+window.addEventListener('online',function(){addLog('Internet is back')});window.addEventListener('offline',function(){addLog('Internet lost')});
+addLog('App opened');paintLog();paintRole();paint();draw();connect();if(!role)$('roleDialog').showModal()})();
 </script>
 <!-- AI Handover Box inserts the aiboxHead control script when this app is pushed. -->
 <script id="aiboxHead">(function HEAD_CLIENT(){
