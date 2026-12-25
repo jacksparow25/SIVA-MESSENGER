@@ -200,7 +200,7 @@ jobs:
               }
           }
           EOF
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.READ_CONTACTS" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.READ_CONTACTS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
       - name: Signing key (made once, then reused so every APK installs over the last one)
         run: |
           if [ ! -f debug.keystore ]; then
