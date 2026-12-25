@@ -162,13 +162,12 @@ jobs:
                                   Intent i = new Intent(Intent.ACTION_VIEW);
                                   i.setDataAndType(Uri.withAppendedPath(Data.CONTENT_URI, q.getString(0)), a[1]);
                                   i.setPackage(a[0]);
-                                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                                   try {
-                                  getActivity().startActivity(i);
+                                  getActivity().startActivityForResult(i, 7001);
                               } catch (Exception first) {
                                   i.setPackage(null);
                                   try {
-                                      getActivity().startActivity(i);
+                                      getActivity().startActivityForResult(i, 7001);
                                   } catch (Exception second) {
                                       why = second.toString();
                                       continue;
