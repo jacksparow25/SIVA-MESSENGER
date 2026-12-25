@@ -107,7 +107,7 @@ jobs:
           import com.getcapacitor.*;
           import com.getcapacitor.annotation.*;
 
-          @CapacitorPlugin(name = "WaCall", permissions = { @Permission(alias = "contacts", strings = { Manifest.permission.READ_CONTACTS }) })
+          @CapacitorPlugin(name = "WaCall", permissions = { @Permission(alias = "contacts", strings = { Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE }) })
           public class WaCallPlugin extends Plugin {
               @PluginMethod
               public void pick(PluginCall c) {
@@ -144,7 +144,7 @@ jobs:
               @PermissionCallback
               private void done(PluginCall c) {
                   if (getPermissionState("contacts") == PermissionState.GRANTED) dial(c);
-                  else c.reject("Allow Contacts for this app in phone Settings.");
+                  else c.reject("Allow Contacts and Phone for this app in phone Settings.");
               }
 
               private void dial(PluginCall c) {
@@ -200,7 +200,7 @@ jobs:
               }
           }
           EOF
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.READ_CONTACTS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.READ_CONTACTS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.CALL_PHONE" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
       - name: Signing key (made once, then reused so every APK installs over the last one)
         run: |
           if [ ! -f debug.keystore ]; then
