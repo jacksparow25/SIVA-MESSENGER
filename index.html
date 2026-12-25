@@ -18,7 +18,7 @@
 </head>
 <body><main class="app">
 <header class="top"><div class="brand"><div class="logo">S</div><div><div class="eyebrow">Private message bridge</div><h1>SIVA Messenger</h1><div class="status">Your devices, connected securely</div></div></div><div class="avatar">S</div></header>
-<section class="card settings" id="callCard"><h3>📞 WhatsApp call</h3><div class="callgrid"><button data-call="0"></button><button data-call="1"></button><button data-call="2"></button><button data-call="3"></button></div><button class="secondary wide" id="callEdit">Add or change people</button></section>
+<section class="card settings" id="callCard"><h3>📞 WhatsApp call</h3><p>Tap a name, then tap 📞 in WhatsApp.</p><div class="callgrid"><button data-call="0"></button><button data-call="1"></button><button data-call="2"></button><button data-call="3"></button></div><button class="secondary wide" id="callEdit">Add or change people</button></section>
 <section class="hero"><div class="pill"><span class="dot"></span> DEVICE LINKING</div><h2>Keep both phones<br>in sync.</h2><p>Pair Mom's phone with yours to send each other messages.</p><button class="primary" id="startPair">Connect a phone&nbsp; →</button></section>
 <div class="section-head"><h3>Pair another device</h3><span>Choose a method</span></div>
 <section class="methods">
@@ -105,7 +105,7 @@ $('whereBtn').addEventListener('click',function(){var m=/https:\/\/(maps\.app\.g
 var calls=load('siva_calls',[]),callEd=false;
 function paintCalls(){document.querySelectorAll('[data-call]').forEach(function(b){var c=calls[b.dataset.call];b.textContent=c?c.n:'Add person'});document.querySelector('.callgrid').classList.toggle('edit',callEd);$('callEdit').textContent=callEd?'Done':'Add or change people'}
 function editCall(i){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.WaCall;if(!P||!P.pick){alert('Install the new APK to pick contacts.');return}P.pick().then(function(r){var num=String(r.phone||'').replace(/\D/g,'').replace(/^0+/,'');if(num.length<8){alert('This contact has no full phone number.');return}calls[i]={n:String(r.name||num).slice(0,20),p:num};save('siva_calls',calls);paintCalls()}).catch(function(e){if(!e||e.message!=='cancelled')alert((e&&e.message)||'Could not open contacts.')})}
-function waCall(c){var C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.WaCall;if(!P){alert('Install the new APK to make calls.');return}P.call({phone:c.p}).catch(function(e){alert((e&&e.message)||'Call did not start.')})}
+function waCall(c){var n=String(c.p||'').replace(/\D/g,'');if(n.length===10)n='91'+n;addLog('Opening WhatsApp chat');window.open('https://wa.me/'+n,'_blank')}
 document.querySelectorAll('[data-call]').forEach(function(b){b.addEventListener('click',function(){var i=b.dataset.call;if(callEd||!calls[i])editCall(i);else waCall(calls[i])})});
 $('callEdit').addEventListener('click',function(){callEd=!callEd;paintCalls()});paintCalls();
 $('logTest').addEventListener('click',testServer);$('logClear').addEventListener('click',function(){logs=[];lastLog='';save('siva_log',logs);paintLog()});
